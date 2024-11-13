@@ -1,0 +1,52 @@
+package university.finalproject.backend.controller;
+
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import university.finalproject.backend.entites.AppUser;
+import university.finalproject.backend.services.UserService;
+
+@RestController
+@RequestMapping("/v1/backend/controller/users")
+public class UserController {
+
+    @Autowired
+    private UserService userService;
+
+    @PostMapping("/register")
+    @CrossOrigin(origins = "*")
+    public ResponseEntity<String> registerUser(@RequestBody AppUser user) {
+        if (userService.registerUser(user) != null) {
+            return new ResponseEntity<>("User registered successfully!", HttpStatus.CREATED);
+        } else if (userService.registerUser(user) == null) {
+            return new ResponseEntity<>("User already registred!", HttpStatus.CONFLICT);
+        }
+        return new ResponseEntity<>("User registration failed.", HttpStatus.BAD_REQUEST);
+    }
+
+    @PostMapping("/login")
+    @CrossOrigin(origins = "*")
+    public ResponseEntity<String> loginUser(@RequestBody LoginRequest loginRequest) {
+        boolean isAuthenticated = userService.loginUser(loginRequest.getEmail(), loginRequest.getPassword());
+        if (isAuthenticated) {
+            return new ResponseEntity<>("Login successful!", HttpStatus.OK);
+        }
+        return new ResponseEntity<>("Invalid username or password.", HttpStatus.UNAUTHORIZED);
+    }
+
+    @GetMapping("/{id}")
+    public Optional<AppUser> findById(@PathVariable Long id) {
+        return userService.findById(id);
+    }
+
+}
