@@ -54,4 +54,8 @@ public class UserService {
         return userRepo.findById(id);
     }
 
+    public AppUser findByEmail(String email) {
+        return userRepo.findByEmail(email);
+    }
+
 }

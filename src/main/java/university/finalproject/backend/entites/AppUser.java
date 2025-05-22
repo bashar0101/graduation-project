@@ -22,10 +22,7 @@ public class AppUser {
     private Long id;
     private String firstName;
     private String lastName;
-    private Integer age;
     private String email;
     private String password;
-    private Long height;
-    private Long weight;
 
 }
