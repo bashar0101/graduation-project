@@ -25,9 +25,9 @@ public class UserController {
 
     @PostMapping("/register")
     // @CrossOrigin(origins = "*")
-    public ResponseEntity<String> registerUser(@RequestBody AppUser user) {
+    public ResponseEntity<?> registerUser(@RequestBody AppUser user) {
         if (userService.registerUser(user) != null) {
-            return new ResponseEntity<>("User registered successfully!", HttpStatus.CREATED);
+            return new ResponseEntity<>(user, HttpStatus.CREATED); // ترجع المستخدم المحفوظ ومعه الـ ID
         } else if (userService.registerUser(user) == null) {
             return new ResponseEntity<>("User already registered!", HttpStatus.CONFLICT);
         }
