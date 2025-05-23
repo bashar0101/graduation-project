@@ -4,13 +4,12 @@ import { useNavigate } from "react-router-dom";
 import "./stl.css";
 
 const Signup = () => {
-  const [firstname, setFirstName] = useState("");
-  const [lastname, setLastName] = useState("");
-  const [age, setAge] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  // const [age, setAge] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-
   const navigate = useNavigate();
 
   // Regular expression to validate email format (basic check)
@@ -20,7 +19,7 @@ const Signup = () => {
     event.preventDefault();
 
     // Validate that fields are not empty
-    if (!firstname || !lastname || !age || !email || !password) {
+    if (!firstName || !lastName || !email || !password) {
       setMessage("All fields are required.");
       return;
     }
@@ -33,17 +32,23 @@ const Signup = () => {
 
     // If validation passes, send the request to the backend
     try {
-      const response = await axios.post(
-        "http://localhost:8080/v1/backend/controller/users/register",
-        {
-          firstname,
-          lastname,
-          age,
+      const response = await axios
+        .post("http://localhost:8080/v1/backend/controller/users/register", {
+          firstName,
+          lastName,
           email,
           password,
-        }
-      );
+        })
+        .then((res) => {
+          const userId = res.data.id;
+          localStorage.setItem("userId", userId);
+          console.log("User ID:", userId);
+          navigate("/userinfo"); // تابع للخطوة الثانية
+        });
       setMessage(response.data); // Shows success message
+      console.log(email);
+      // navigate("/home", { state: { email } });
+      navigate("/signin");
     } catch (error) {
       if (error.response && error.response.status === 409) {
         setMessage("Email is already registered.");
@@ -54,61 +59,64 @@ const Signup = () => {
   };
 
   return (
-    <div className="signup-container">
-      <h2>Sign Up</h2>
-      <form onSubmit={handleSignup}>
-        <div>
-          <label>First Name:</label>
-          <input
-            type="text"
-            value={firstname}
-            onChange={(e) => setFirstName(e.target.value)}
-            required
-          />
+    <div className="signin-page">
+      <div className="signup-container">
+        <div className="signin-left">
+          <h2>Sign Up</h2>
+          <form onSubmit={handleSignup} className="signin-form">
+            <div className="form-group">
+              <label>First Name:</label>
+              <input
+                placeholder="Enter first name"
+                type="text"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Last Name:</label>
+              <input
+                placeholder="Enter last name"
+                type="text"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Email:</label>
+              <input
+                placeholder="Enter your Email"
+                type="text"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Password:</label>
+              <input
+                placeholder="Create password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" className="btn-login">
+              Register
+            </button>
+          </form>
+          {message && <p className="message">{message}</p>}
+          <p className="signup-prompt">
+            Already have an account? <a href="/signin">Sign in</a>
+          </p>
         </div>
-        <div>
-          <label>Last Name:</label>
-          <input
-            type="text"
-            value={lastname}
-            onChange={(e) => setLastName(e.target.value)}
-            required
-          />
+        <div className="signup-right">
+          <img src="/img.png" alt="Dessert" className="signup-image" />
         </div>
-        <div>
-          <label>Age:</label>
-          <input
-            type="number"
-            value={age}
-            onChange={(e) => setAge(e.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label>Email:</label>
-          <input
-            type="text"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label>Password:</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-        <button type="submit">Register</button>
-      </form>
-      {message && <p>{message}</p>}
-      <p>
-        Already have an account?{" "}
-        <button onClick={() => navigate("/signin")}>Sign In</button>
-      </p>
+      </div>
     </div>
   );
 };
