@@ -5,11 +5,13 @@ import NutrientChart from "./NutrientChart";
 import useMealRecommendations from "./useMealRecommendations";
 
 function Home() {
-  const userId = localStorage.getItem("userId");
+  const userId = localStorage.getItem("user-id");
   const [loading, setLoading] = useState(true);
   const [nutrition, setNutrition] = useState(null);
   const [error, setError] = useState(null);
   // const [recommendations, setRecommendations] = useState([]);
+  const [likedMeals, setLikedMeals] = useState({}); // new state
+
   const {
     likedIngredients,
     setLikedIngredients,
@@ -42,7 +44,7 @@ function Home() {
 
   useEffect(() => {
     // if (!email) return;
-
+    // here we will get the user data to use in the model
     const fetchData = async () => {
       try {
         const response = await axios.get(
@@ -52,7 +54,7 @@ function Home() {
         const userData = response.data;
         // setUserInfo(userData);
 
-        console.log("User Data:", response.data);
+        // console.log("User Data:", response.data);
         const payloadToPrediction = {
           age: userData.age,
           gender: userData.gender,
@@ -61,7 +63,6 @@ function Home() {
           activity_level: userData.activityLevel,
           goal: userData.goal,
         };
-        console.log(payloadToPrediction);
 
         const predictRes = await axios.post(
           "http://127.0.0.1:5000/predict",
@@ -80,6 +81,61 @@ function Home() {
 
     fetchData();
   }, [userId, recommendations, error]);
+
+  const parseRStyleArray = (str) => {
+    try {
+      return JSON.parse(
+        str.replace(/^c\(/, "[").replace(/\)$/, "]").replace(/\"/g, '"') // optional if double quotes already used
+      );
+    } catch (e) {
+      console.error("Failed to parse array:", e);
+      return [];
+    }
+  };
+
+  const toggleLike = async (id) => {
+    // const recipId = id;
+    const meal = recommendations.find((m) => String(m.RecipeId) === String(id));
+    if (!meal) {
+      console.error(`No meal found with RecipeId: ${id}`);
+      return;
+    }
+
+    const likeRequest = {
+      userId,
+      recipeId: meal.RecipeId,
+      recipeName: meal.Name,
+      recipeCategory: meal.RecipeCategory,
+      // ingredients: parseRStyleArray(meal.RecipeIngredientParts),
+    };
+    console.log(likeRequest);
+    try {
+      if (likedMeals[id]) {
+        // Already liked: UNLIKE
+        await axios.post(
+          "http://localhost:8080/v1/backend/controller/likes/unlike",
+          {
+            userId,
+            recipeId:id,
+          }
+        );
+        setLikedMeals((prev) => ({ ...prev, [id]: false }));
+      } else {
+        // Not liked: LIKE
+        await axios.post(
+          "http://localhost:8080/v1/backend/controller/likes/like",
+          likeRequest
+        );
+        setLikedMeals((prev) => ({ ...prev, [id]: true }));
+      }
+    } catch (error) {
+      if (error.response) {
+        console.error("Backend error:", error.response.data);
+      } else {
+        console.error("Error toggling like:", error.message);
+      }
+    }
+  };
 
   if (loading) return <div>Loading...</div>;
   return (
@@ -174,6 +230,14 @@ function Home() {
                     <h3>{meal.Name}</h3>
                     <p>{meal.Description}</p>
                     <p>
+                      <strong>Ingredient Parts:</strong>{" "}
+                      {meal.RecipeIngredientParts}
+                    </p>
+                    <p>
+                      <strong>Ingredient Quantities:</strong>{" "}
+                      {meal.RecipeIngredientQuantities}
+                    </p>
+                    <p>
                       <strong>Calories:</strong> {Math.round(meal.Calories)}
                     </p>
                     <p>
@@ -181,7 +245,7 @@ function Home() {
                     </p>
                     <p>
                       <strong>Carbs:</strong>{" "}
-                      {meal.CarbohydrateContent.toFixed(2)} g
+                      {meal.CarbohydrateContent.toFixed(2)}
                     </p>
                     <p>
                       <strong>Protein:</strong> {meal.ProteinContent.toFixed(2)}{" "}
@@ -190,6 +254,18 @@ function Home() {
                     <p>
                       <strong>Category:</strong> {meal.RecipeCategory}
                     </p>
+                    <p>
+                      <strong>Id:</strong> {meal.RecipeId}
+                    </p>
+
+                    <button
+                      className={`like-button ${
+                        likedMeals[meal.Name] ? "liked" : ""
+                      }`}
+                      onClick={() => toggleLike(meal.RecipeId)}
+                    >
+                      {likedMeals[meal.RecipeId] ? "❤️ Liked" : "🤍 Like"}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -199,113 +275,6 @@ function Home() {
       </div>
     </div>
   );
-  // return (
-  //   <div>
-  //     <div className="counters-container">
-  //       <NutrientChart
-  //         label="Calories"
-  //         goal={nutrition.calories}
-  //         /* goal={4000} */ color="#8884d8"
-  //       />
-  //       <NutrientChart
-  //         label="Fat"
-  //         goal={nutrition.fat}
-  //         /* goal={100} */ color="#82ca9d"
-  //       />
-  //       <NutrientChart
-  //         label="Carbs"
-  //         goal={nutrition.carbs}
-  //         /* goal={300} */ color="#ffc658"
-  //       />
-  //       <NutrientChart
-  //         label="Protein"
-  //         goal={nutrition.protein}
-  //         /* goal={150} */ color="#ff7f50"
-  //       />
-  //     </div>
-
-  //     {/* this section for recomandation */}
-  //     <h1>Meal Recommendation System</h1>
-
-  //     <label>Liked Ingredients:</label>
-  //     <input
-  //       type="text"
-  //       value={likedIngredients}
-  //       onChange={(e) => setLikedIngredients(e.target.value)}
-  //     />
-
-  //     <label>Disliked Ingredients:</label>
-  //     <input
-  //       type="text"
-  //       value={dislikedIngredients}
-  //       onChange={(e) => setDislikedIngredients(e.target.value)}
-  //     />
-
-  //     <label>Recipe Category:</label>
-  //     <input
-  //       type="text"
-  //       value={recipeCategory}
-  //       onChange={(e) => setRecipeCategory(e.target.value)}
-  //     />
-
-  //     <label>Calorie Limit:</label>
-  //     <input
-  //       type="number"
-  //       value={calorieLimit}
-  //       onChange={(e) => setCalorieLimit(e.target.value)}
-  //     />
-
-  //     <label>Fat Limit:</label>
-  //     <input
-  //       type="number"
-  //       value={fatLimit}
-  //       onChange={(e) => setFatLimit(e.target.value)}
-  //     />
-
-  //     {/* <label>Goal:</label>
-  //     <input
-  //       type="text"
-  //       value={goal}
-  //       onChange={(e) => setGoal(e.target.value)}
-  //     /> */}
-
-  //     <button onClick={fetchRecommendations}>Recommend</button>
-
-  //     <h2>Recommended Meals</h2>
-  //     {recommendations.length === 0 ? (
-  //       <p>No recommendations yet.</p>
-  //     ) : (
-  //       recommendations.map((meal, index) => (
-  //         <div
-  //           key={index}
-  //           style={{
-  //             border: "1px solid #ccc",
-  //             margin: "10px",
-  //             padding: "10px",
-  //           }}
-  //         >
-  //           <h3>{meal.Name}</h3>
-  //           <p>{meal.Description}</p>
-  //           <p>
-  //             <strong>Calories:</strong> {Math.round(meal.Calories)}
-  //           </p>
-  //           <p>
-  //             <strong>Fat:</strong> {Math.round(meal.FatContent,2)} g
-  //           </p>
-  //           <p>
-  //             <strong>Carbs:</strong> {Math.round(meal.CarbohydrateContent,2)} g
-  //           </p>
-  //           <p>
-  //             <strong>Protein:</strong> {Math.round(meal.ProteinContent,2)} g
-  //           </p>
-  //           <p>
-  //             <strong>Category:</strong> {Math.round(meal.RecipeCategory,2)}
-  //           </p>
-  //         </div>
-  //       ))
-  //     )}
-  //   </div>
-  // );
 }
 
 export default Home;

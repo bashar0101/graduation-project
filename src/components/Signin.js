@@ -12,19 +12,19 @@ const Signin = () => {
   const handleSignin = async (event) => {
     event.preventDefault();
     try {
-      await axios.post(
-        "http://localhost:8080/v1/backend/controller/users/login",
-        {
+      const response = await axios
+        .post("http://localhost:8080/v1/backend/controller/users/login", {
           email,
           password,
-        }
-      );
-      // Save the auth token on successful login
-      setMessage("Login successful!");
-      // Navigate to the home page
-      // navigate("/home");
-      // console.log(email);
-      navigate("/home", { state: { email } });
+        })
+        .then((res) => {
+          const userId = res.data;
+          localStorage.setItem("user-id", userId);
+          console.log("User ID:", userId);
+          // navigate("/userinfo"); // تابع للخطوة الثانية
+          setMessage("Login successful!");
+          navigate("/home");
+        });
     } catch (error) {
       if (error.response) {
         setMessage(" Login failed. Please check your information.");

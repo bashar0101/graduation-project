@@ -48,7 +48,7 @@ const Signup = () => {
       setMessage(response.data); // Shows success message
       console.log(email);
       // navigate("/home", { state: { email } });
-      navigate("/signin");
+      navigate("/userInfo");
     } catch (error) {
       if (error.response && error.response.status === 409) {
         setMessage("Email is already registered.");
