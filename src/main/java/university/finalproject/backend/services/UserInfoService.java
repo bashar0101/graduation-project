@@ -1,6 +1,5 @@
 package university.finalproject.backend.services;
 
-import org.aspectj.internal.lang.annotation.ajcITD;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
