@@ -13,6 +13,7 @@ const useMealRecommendations = () => {
   const fetchRecommendations = async () => {
     const payload = {
       liked_ingredients: likedIngredients.split(",").map((item) => item.trim()),
+      liked_ingredients: likedIngredients,
       disliked_ingredients: dislikedIngredients.split(",").map((item) => item.trim()),
       recipe_category: recipeCategory ? [recipeCategory] : [],
       calorie_limit: parseFloat(calorieLimit),

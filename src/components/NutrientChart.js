@@ -1,10 +1,10 @@
 import React from "react";
 import { PieChart, Pie, Cell } from "recharts";
 
-function NutrientChart({ label, value, goal, color }) {
+function NutrientChart({ label, used, goal, usedColor = "#0088FE", remainingColor = "#f0f0f0" }) {
   const data = [
-    { name: "Remaining", value: goal - value },
-    { name: "Consumed", value: value },
+    { name: "Used", value: used },
+    { name: "Remaining", value: Math.max(goal - used, 0) },
   ];
 
   return (
@@ -21,12 +21,12 @@ function NutrientChart({ label, value, goal, color }) {
           startAngle={90}
           endAngle={-270}
         >
-          <Cell key="consumed" fill={color} />
-          <Cell key="remaining" fill="#f0f0f0" />
+          <Cell key="used" fill={usedColor} />
+          <Cell key="remaining" fill={remainingColor} />
         </Pie>
       </PieChart>
       <div style={{ fontSize: "24px", fontWeight: "bold" }}>
-         {Math.round(goal)} / {Math.round(value)} 
+        {Math.round(used)} / {Math.round(goal)}
       </div>
       <div>Total</div>
     </div>

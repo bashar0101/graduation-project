@@ -8,9 +8,12 @@ function Home() {
   const userId = localStorage.getItem("user-id");
   const [loading, setLoading] = useState(true);
   const [nutrition, setNutrition] = useState(null);
-  const [error, setError] = useState(null);
   // const [recommendations, setRecommendations] = useState([]);
   const [likedMeals, setLikedMeals] = useState({}); // new state
+  const [usedCalories, setUsedCalories] = useState(0);
+  const [usedFat, setUsedFat] = useState(0);
+  const [usedCarbs, setUsedCarbs] = useState(0);
+  const [usedProtien, setUsedProtien] = useState(0);
 
   const {
     likedIngredients,
@@ -71,22 +74,57 @@ function Home() {
 
         setGoal(userData.goal);
         setNutrition(predictRes.data);
+        console.log(nutrition);
       } catch (error) {
         console.error("Error fetching data:", error);
-        setError("Error fetching data");
+        // setError("Error fetching data");
       } finally {
         setLoading(false);
       }
+
+      // const response = await axios.get(
+      //   `http://localhost:8080/v1/backend/controller/likes/top-ingredients/${userId}`
+      // );
+
+      getTopIngredints(userId);
+      // fetchRecommendations();
     };
 
     fetchData();
-  }, [userId, recommendations, error]);
+  }, []);
+
+  // const parseRStyleArray = (str) => {
+  //   try {
+  //     return JSON.parse(
+  //       str.replace(/^c\(/, "[").replace(/\)$/, "]").replace(/\"/g, '"') // optional if double quotes already used
+  //     );
+  //   } catch (e) {
+  //     console.error("Failed to parse array:", e);
+  //     return [];
+  //   }
+  // };
 
   const parseRStyleArray = (str) => {
     try {
-      return JSON.parse(
-        str.replace(/^c\(/, "[").replace(/\)$/, "]").replace(/\"/g, '"') // optional if double quotes already used
-      );
+      if (str === "character(0)") {
+        return [];
+      }
+
+      if (str.startsWith('c("') && str.endsWith(")")) {
+        // Convert R style c("a", "b", "c") to JSON ["a", "b", "c"]
+        const jsonStr = str
+          .replace(/^c\(/, "[")
+          .replace(/\)$/, "]")
+          .replace(/\"/g, '"');
+        return JSON.parse(jsonStr);
+      }
+
+      // Handle simple string like "potatoes"
+      if (typeof str === "string") {
+        return [str.replace(/^"|"$/g, "")]; // remove surrounding quotes
+      }
+
+      return [];
     } catch (e) {
       console.error("Failed to parse array:", e);
       return [];
@@ -96,6 +134,8 @@ function Home() {
   const toggleLike = async (id) => {
     // const recipId = id;
     const meal = recommendations.find((m) => String(m.RecipeId) === String(id));
+    // console.log(meal);
+    // const meal = recommendations.find((m) => m.id === id);
     if (!meal) {
       console.error(`No meal found with RecipeId: ${id}`);
       return;
@@ -106,7 +146,7 @@ function Home() {
       recipeId: meal.RecipeId,
       recipeName: meal.Name,
       recipeCategory: meal.RecipeCategory,
-      // ingredients: parseRStyleArray(meal.RecipeIngredientParts),
+      ingredients: parseRStyleArray(meal.RecipeIngredientParts),
     };
     console.log(likeRequest);
     try {
@@ -116,10 +156,14 @@ function Home() {
           "http://localhost:8080/v1/backend/controller/likes/unlike",
           {
             userId,
-            recipeId:id,
+            recipeId: id,
           }
         );
         setLikedMeals((prev) => ({ ...prev, [id]: false }));
+        // setUsedCalories((prev) => prev - meal.calories); // subtract meal calories
+        // setUsedFat((prev) => prev - meal.fat); // subtract meal calories
+        // setUsedCarbs((prev) => prev - meal.CarbohydrateContent); // subtract meal calories
+        // setUsedProtien((prev) => prev - meal.protein); // subtract meal calories
       } else {
         // Not liked: LIKE
         await axios.post(
@@ -127,6 +171,10 @@ function Home() {
           likeRequest
         );
         setLikedMeals((prev) => ({ ...prev, [id]: true }));
+        setUsedCalories((prev) => prev + meal.Calories); // add meal calories
+        setUsedFat((prev) => prev + meal.FatContent); // subtract meal calories
+        setUsedCarbs((prev) => prev + meal.CarbohydrateContent); // subtract meal calories
+        setUsedProtien((prev) => prev + meal.ProteinContent); // subtract meal calories
       }
     } catch (error) {
       if (error.response) {
@@ -137,6 +185,15 @@ function Home() {
     }
   };
 
+  const getTopIngredints = async (userId) => {
+    const response = await axios.get(
+      `http://localhost:8080/v1/backend/controller/likes/top-ingredients/${userId}`
+    );
+    // setTop10Ing(response.data);
+    // console.log(top10Ing);
+    return response.data;
+  };
+
   if (loading) return <div>Loading...</div>;
   return (
     <div className="home-page">
@@ -144,13 +201,25 @@ function Home() {
         <NutrientChart
           label="Calories"
           goal={nutrition.calories}
+          used={usedCalories}
           color="#8884d8"
         />
-        <NutrientChart label="Fat" goal={nutrition.fat} color="#82ca9d" />
-        <NutrientChart label="Carbs" goal={nutrition.carbs} color="#ffc658" />
+        <NutrientChart
+          label="Fat"
+          goal={nutrition.fat}
+          used={usedFat}
+          color="#82ca9d"
+        />
+        <NutrientChart
+          label="Carbs"
+          goal={nutrition.carbs}
+          used={usedCarbs}
+          color="#ffc658"
+        />
         <NutrientChart
           label="Protein"
           goal={nutrition.protein}
+          used={usedProtien}
           color="#ff7f50"
         />
       </div>
@@ -204,7 +273,13 @@ function Home() {
             />
           </div>
 
-          <button className="home-recommend-btn" onClick={fetchRecommendations}>
+          <button
+            className="home-recommend-btn"
+            onClick={() => {
+              fetchRecommendations();
+              getTopIngredints(userId);
+            }}
+          >
             Recommend
           </button>
         </div>
