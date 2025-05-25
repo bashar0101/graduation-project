@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import university.finalproject.backend.entites.AppUser;
+import university.finalproject.backend.entites.UserIngredientCount;
 import university.finalproject.backend.entites.UserLike;
+import university.finalproject.backend.repository.UserIngredientCountRepo;
 import university.finalproject.backend.services.UserLikeService;
 import university.finalproject.backend.services.UserService;
 
@@ -21,6 +23,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RestController
 @RequestMapping("/v1/backend/controller/likes")
 public class UserLikeController {
+
+    @Autowired
+    private UserIngredientCountRepo userIngredientCountRepo;
 
     @Autowired
     private UserLikeService userLikeService;
@@ -44,9 +49,9 @@ public class UserLikeController {
         userLike.setRecipId(request.getRecipeId());
         userLike.setRecipeName(request.getRecipeName());
         userLike.setRecipeCategory(request.getRecipeCategory());
-        userLike.setIngredients(request.getIngredients());
+        // userLike.setIngredients(request.getIngredients());
 
-        userLikeService.addUserLike(userLike);
+        userLikeService.addUserLike(user, userLike, request.getIngredients());
         return ResponseEntity.ok("Recipe liked");
     }
 
@@ -68,6 +73,17 @@ public class UserLikeController {
             return ResponseEntity.badRequest().build();
 
         return ResponseEntity.ok(userLikeService.findByUser(userOpt.get()));
+    }
+
+    @GetMapping("/top-ingredients/{userId}")
+    public ResponseEntity<?> getTopIngredients(@PathVariable Long userId) {
+        Optional<AppUser> userOpt = userService.findById(userId);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.badRequest().body("User not found");
+        }
+
+        List<UserIngredientCount> topIngredients = userIngredientCountRepo.findTop10ByUserIdOrderByCountDesc(userId);
+        return ResponseEntity.ok(topIngredients);
     }
 
 }

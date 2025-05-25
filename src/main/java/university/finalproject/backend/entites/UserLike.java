@@ -30,7 +30,7 @@ public class UserLike {
     private Long recipId;
     private String recipeName;
     private String recipeCategory;
-    private List<String> ingredients;
+    // private List<String> ingredients;
 
     @ManyToOne
     @JoinColumn(name = "user_id")
