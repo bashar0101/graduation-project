@@ -1,0 +1,73 @@
+package university.finalproject.backend.controller;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import university.finalproject.backend.entites.AppUser;
+import university.finalproject.backend.entites.UserLike;
+import university.finalproject.backend.services.UserLikeService;
+import university.finalproject.backend.services.UserService;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+@RestController
+@RequestMapping("/v1/backend/controller/likes")
+public class UserLikeController {
+
+    @Autowired
+    private UserLikeService userLikeService;
+
+    @Autowired
+    private UserService userService;
+
+    @PostMapping("like")
+    public ResponseEntity<?> likeRecipe(@RequestBody UserLikeRequest request) {
+        Optional<AppUser> userOpt = userService.findById(request.getUserId());
+        if (userOpt.isEmpty())
+            return ResponseEntity.badRequest().body("User not found");
+
+        AppUser user = userOpt.get();
+        if (userLikeService.existsByUserIdAndRecipId(user.getId(), request.getRecipeId())) {
+            return ResponseEntity.badRequest().body("Recipe already liked");
+        }
+
+        UserLike userLike = new UserLike();
+        userLike.setUser(user);
+        userLike.setRecipId(request.getRecipeId());
+        userLike.setRecipeName(request.getRecipeName());
+        userLike.setRecipeCategory(request.getRecipeCategory());
+        userLike.setIngredients(request.getIngredients());
+
+        userLikeService.addUserLike(userLike);
+        return ResponseEntity.ok("Recipe liked");
+    }
+
+    @PostMapping("/unlike")
+    public ResponseEntity<?> unlikeRecipe(@RequestBody UserLikeRequest request) {
+        Optional<AppUser> userOpt = userService.findById(request.getUserId());
+        if (userOpt.isEmpty())
+            return ResponseEntity.badRequest().body("User not found");
+
+        AppUser user = userOpt.get();
+        userLikeService.deleteByUserIdAndRecipId(user.getId(), request.getRecipeId());
+        return ResponseEntity.ok("Recipe unliked");
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<UserLike>> getUserLikes(@PathVariable Long userId) {
+        Optional<AppUser> userOpt = userService.findById(userId);
+        if (userOpt.isEmpty())
+            return ResponseEntity.badRequest().build();
+
+        return ResponseEntity.ok(userLikeService.findByUser(userOpt.get()));
+    }
+
+}

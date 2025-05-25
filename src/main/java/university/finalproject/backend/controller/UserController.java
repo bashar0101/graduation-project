@@ -36,12 +36,15 @@ public class UserController {
 
     @PostMapping("/login")
     // @CrossOrigin(origins = "*")
-    public ResponseEntity<String> loginUser(@RequestBody LoginRequest loginRequest) {
-        boolean isAuthenticated = userService.loginUser(loginRequest.getEmail(), loginRequest.getPassword());
-        if (isAuthenticated) {
-            return new ResponseEntity<>("Login successful!", HttpStatus.OK);
+    public ResponseEntity<Long> loginUser(@RequestBody LoginRequest loginRequest) {
+        Long isAuthenticated = userService.loginUser(loginRequest.getEmail(), loginRequest.getPassword());
+        if (isAuthenticated != null) {
+            System.out.println("response is " + isAuthenticated);
+            return new ResponseEntity<>(isAuthenticated, HttpStatus.OK);
         }
-        return new ResponseEntity<>("Invalid username or password.", HttpStatus.UNAUTHORIZED);
+        // return new ResponseEntity<>("Invalid username or password.",
+        // HttpStatus.UNAUTHORIZED);
+        return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
     }
 
     @GetMapping("/{id}")

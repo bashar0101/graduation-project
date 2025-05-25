@@ -16,7 +16,6 @@ import university.finalproject.backend.repository.UserRepo;
 // import university.finalproject.backend.services.UserInfoService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/v1/backend/controller/usersInfo")
@@ -33,11 +32,11 @@ public class UserInfoController {
     public ResponseEntity<Optional<UserInfo>> getUserInfoById(@PathVariable Long id) {
         return ResponseEntity.ok(userInfoRepo.findById(id));
     }
-    
+
     @PostMapping("")
     public ResponseEntity<String> saveUserInfo(@RequestBody UserInfoRequest request) {
         Optional<AppUser> userOpt = userRepo.findById(request.getUserId());
-
+        
         if (userOpt.isEmpty()) {
             return ResponseEntity.badRequest().body("User not found");
         }

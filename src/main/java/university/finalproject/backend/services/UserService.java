@@ -38,11 +38,15 @@ public class UserService {
     }
 
     // Method to login and validate user credentials
-    public boolean loginUser(String email, String rawPassword) {
+    public Long loginUser(String email, String rawPassword) {
         // Retrieve the user by username
         AppUser user = userRepo.findByEmail(email);
         // Check if the user exists and the password matches
-        return user != null && validatePassword(rawPassword, user.getPassword());
+        if (user != null && validatePassword(rawPassword, user.getPassword())) {
+            return user.getId();
+        } else {
+            return null;
+        }
     }
 
     // --------------------------------
