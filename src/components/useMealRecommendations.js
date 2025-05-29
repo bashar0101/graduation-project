@@ -5,24 +5,32 @@ const useMealRecommendations = () => {
   const [likedIngredients, setLikedIngredients] = useState("");
   const [dislikedIngredients, setDislikedIngredients] = useState("");
   const [recipeCategory, setRecipeCategory] = useState("");
-  const [calorieLimit, setCalorieLimit] = useState(600);
+  const [calorieLimit, setCalorieLimit] = useState(200);
   const [fatLimit, setFatLimit] = useState(5);
+  const [proteinLimit, setProteinLimit] = useState(30);
+  const [carbLimit, setCarbLimit] = useState(100);
   const [goal, setGoal] = useState("gain muscle");
   const [recommendations, setRecommendations] = useState([]);
 
   const fetchRecommendations = async () => {
     const payload = {
       liked_ingredients: likedIngredients.split(",").map((item) => item.trim()),
-      liked_ingredients: likedIngredients,
-      disliked_ingredients: dislikedIngredients.split(",").map((item) => item.trim()),
-      recipe_category: recipeCategory ? [recipeCategory] : [],
+      // liked_ingredients: likedIngredients.split(",").map((item) => item.trim()),
+      // liked_ingredients: likedIngredients,
+      disliked_ingredients: dislikedIngredients
+        .split(",")
+        .map((item) => item.trim()),
+      recipe_category: recipeCategory,
       calorie_limit: parseFloat(calorieLimit),
       fat_limit: parseFloat(fatLimit),
+      carb_limit: parseFloat(carbLimit),
+      protein_limit: parseFloat(proteinLimit),
       goal: goal,
     };
 
     try {
-      const res = await axios.post("http://127.0.0.1:5000/recommend2", payload);
+      // console.log(recipeCategory)
+      const res = await axios.post("http://127.0.0.1:5000/recommend", payload);
       setRecommendations(res.data);
     } catch (err) {
       console.error("Error fetching recommendations:", err);
@@ -30,14 +38,24 @@ const useMealRecommendations = () => {
   };
 
   return {
-    likedIngredients, setLikedIngredients,
-    dislikedIngredients, setDislikedIngredients,
-    recipeCategory, setRecipeCategory,
-    calorieLimit, setCalorieLimit,
-    fatLimit, setFatLimit,
-    goal, setGoal,
+    likedIngredients,
+    setLikedIngredients,
+    dislikedIngredients,
+    setDislikedIngredients,
+    recipeCategory,
+    setRecipeCategory,
+    calorieLimit,
+    setCalorieLimit,
+    fatLimit,
+    setFatLimit,
+    proteinLimit,
+    setProteinLimit,
+    carbLimit,
+    setCarbLimit,
+    goal,
+    setGoal,
     recommendations,
-    fetchRecommendations
+    fetchRecommendations,
   };
 };
 

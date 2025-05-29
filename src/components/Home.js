@@ -14,6 +14,9 @@ function Home() {
   const [usedFat, setUsedFat] = useState(0);
   const [usedCarbs, setUsedCarbs] = useState(0);
   const [usedProtien, setUsedProtien] = useState(0);
+  const [topIngredients, setTopIngredients] = useState([]);
+  const [topRecipeCategories, setTopRecipeCategories] = useState([]);
+  const [doneMeals, setDoneMeals] = useState([]);
 
   const {
     likedIngredients,
@@ -26,6 +29,10 @@ function Home() {
     setCalorieLimit,
     fatLimit,
     setFatLimit,
+    proteinLimit,
+    setProteinLimit,
+    carbLimit,
+    setCarbLimit,
     goal,
     setGoal,
     recommendations,
@@ -48,6 +55,7 @@ function Home() {
   useEffect(() => {
     // if (!email) return;
     // here we will get the user data to use in the model
+
     const fetchData = async () => {
       try {
         const response = await axios.get(
@@ -74,7 +82,7 @@ function Home() {
 
         setGoal(userData.goal);
         setNutrition(predictRes.data);
-        console.log(nutrition);
+        // console.log(nutrition);
       } catch (error) {
         console.error("Error fetching data:", error);
         // setError("Error fetching data");
@@ -82,27 +90,33 @@ function Home() {
         setLoading(false);
       }
 
-      // const response = await axios.get(
-      //   `http://localhost:8080/v1/backend/controller/likes/top-ingredients/${userId}`
-      // );
+      // in this code we will get the recommendations based in the user liked ingredients
+      const fetchTopIngredients = async () => {
+        try {
+          const topIngredients = await getTopIngredints(userId);
+          const ingredientNames = topIngredients.map((item) => item.ingredient);
+          const likedString = ingredientNames.join(", ");
+          setLikedIngredients(likedString);
+          console.log("Liked Ingredients:", likedIngredients);
+        } catch (error) {
+          console.error("Error fetching top ingredients:", error);
+        }
+      };
 
-      getTopIngredints(userId);
-      // fetchRecommendations();
+      getTopRecipeCategories(userId);
+      // if (userId) {
+      //   getTopRecipeCategories(userId);
+      //   fetchLikedRecipes();
+      //   fetchTopIngredients();
+      //   fetchRecommendations();
+      // }
+      // if (likedIngredients) {
+
+      // }
     };
 
     fetchData();
-  }, []);
-
-  // const parseRStyleArray = (str) => {
-  //   try {
-  //     return JSON.parse(
-  //       str.replace(/^c\(/, "[").replace(/\)$/, "]").replace(/\"/g, '"') // optional if double quotes already used
-  //     );
-  //   } catch (e) {
-  //     console.error("Failed to parse array:", e);
-  //     return [];
-  //   }
-  // };
+  }, [likedIngredients]);
 
   const parseRStyleArray = (str) => {
     try {
@@ -129,6 +143,47 @@ function Home() {
       console.error("Failed to parse array:", e);
       return [];
     }
+  };
+
+  const fetchLikedRecipes = async () => {
+    try {
+      const res = await axios.get(
+        `http://localhost:8080/v1/backend/controller/likes/${userId}`
+      );
+      const likedRecipes = res.data; // e.g., [1, 2, 3] or list of RecipeIds
+      const likedMap = {};
+
+      likedRecipes.forEach((id) => {
+        likedMap[id] = true;
+      });
+
+      setLikedMeals(likedMap);
+    } catch (err) {
+      console.error("Error fetching liked recipes:", err);
+    }
+  };
+
+  // const toggleDone = async (id) => {
+  //   const meal = recommendations.find((m) => String(m.RecipeId) === String(id));
+  //   if (!meal) {
+  //     console.error(`No meal found with RecipeId: ${id}`);
+  //     return;
+  //   }
+  //   setLikedMeals((prev) => ({ ...prev, [id]: true }));
+
+  // };
+
+  const toggleDone = (id) => {
+    if (doneMeals[id]) return;
+    const meal = recommendations.find((m) => String(m.RecipeId) === String(id));
+    setDoneMeals((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+    setUsedCalories((prev) => prev + meal.Calories); // add meal calories
+    setUsedFat((prev) => prev + meal.FatContent); // subtract meal calories
+    setUsedCarbs((prev) => prev + meal.CarbohydrateContent); // subtract meal calories
+    setUsedProtien((prev) => prev + meal.ProteinContent); // subtract meal calories
   };
 
   const toggleLike = async (id) => {
@@ -185,12 +240,24 @@ function Home() {
     }
   };
 
+  const getTopRecipeCategories = async (userId) => {
+    try {
+      const response = await axios.get(
+        `http://localhost:8080/v1/backend/controller/likes/top-categories/${userId}`
+      );
+      setTopRecipeCategories(response.data);
+      // console.log("Top Categories Response:", response.data);
+      return response.data; // This should be an array of strings like ["Dessert", "Breakfast", ...]
+    } catch (error) {
+      console.error("Error fetching top categories:", error);
+      return [];
+    }
+  };
+
   const getTopIngredints = async (userId) => {
     const response = await axios.get(
       `http://localhost:8080/v1/backend/controller/likes/top-ingredients/${userId}`
     );
-    // setTop10Ing(response.data);
-    // console.log(top10Ing);
     return response.data;
   };
 
@@ -250,9 +317,41 @@ function Home() {
             <label>Recipe Category:</label>
             <input
               type="text"
+              list="recipe-categories"
               value={recipeCategory}
               onChange={(e) => setRecipeCategory(e.target.value)}
             />
+
+            <datalist id="recipe-categories">
+              {[
+                "Chicken Breast",
+                "Beverages",
+                "Vegetable",
+                "Pie",
+                "Chicken",
+                "Dessert",
+                "Sauces",
+                "< 60 Mins",
+                "Breakfast",
+                "Breads",
+                "Bar Cookie",
+                "Low Protein",
+                "Potato",
+                "Cheese",
+                "Meat",
+                "Lunch/Snacks",
+                "< 30 Mins",
+                "Quick Breads",
+                "One Dish Meal",
+              ].map((category, index) => (
+                <option key={index} value={category} />
+              ))}
+            </datalist>
+            {/* <input
+              type="text"
+              value={recipeCategory}
+              onChange={(e) => setRecipeCategory(e.target.value)}
+            /> */}
           </div>
 
           <div className="home-form-group">
@@ -270,6 +369,22 @@ function Home() {
               type="number"
               value={fatLimit}
               onChange={(e) => setFatLimit(e.target.value)}
+            />
+          </div>
+          <div className="home-form-group">
+            <label>Protein Limit:</label>
+            <input
+              type="number"
+              value={proteinLimit}
+              onChange={(e) => setProteinLimit(e.target.value)}
+            />
+          </div>
+          <div className="home-form-group">
+            <label>Carbs Limit:</label>
+            <input
+              type="number"
+              value={carbLimit}
+              onChange={(e) => setCarbLimit(e.target.value)}
             />
           </div>
 
@@ -340,6 +455,14 @@ function Home() {
                       onClick={() => toggleLike(meal.RecipeId)}
                     >
                       {likedMeals[meal.RecipeId] ? "❤️ Liked" : "🤍 Like"}
+                    </button>
+                    <button
+                      className={`like-button ${
+                        doneMeals[meal.RecipeId] ? "done" : ""
+                      }`}
+                      onClick={() => toggleDone(meal.RecipeId)}
+                    >
+                      {doneMeals[meal.RecipeId] ? "✅ Done" : "☐ Mark as Done"}
                     </button>
                   </div>
                 </div>

@@ -64,7 +64,7 @@ function UserInfoForm() {
                 value={formData.age}
                 onChange={handleChange}
                 required
-                />
+              />
             </div>
             <div className="form-group">
               <label style={{ fontWeight: "bold" }}>Goal:</label>
@@ -75,7 +75,9 @@ function UserInfoForm() {
                 onChange={handleChange}
                 required
               >
-                {/* <option value="">Select goal</option> */}
+                <option value="" disabled>
+                  Select goal
+                </option>
                 <option value="maintain_weight">Maintain Weight</option>
                 <option value="gain_muscle">Gain Muscle</option>
                 <option value="lose_weight">Lose Weight</option>
@@ -85,13 +87,15 @@ function UserInfoForm() {
             <div className="form-group">
               <label style={{ fontWeight: "bold" }}>Activity Level:</label>
               <select
-              placeholder="Select activity level"
+                placeholder="Select activity level"
                 name="activityLevel"
                 value={formData.activityLevel}
                 onChange={handleChange}
                 required
               >
-                {/* <option value="">Select activity level</option> */}
+                <option value="" disabled>
+                  Select goal
+                </option>
                 <option value="sedentary">Sedentary</option>
                 <option value="light">Light</option>
                 <option value="moderate">Moderate</option>
