@@ -17,6 +17,8 @@ public class UserService {
     private UserRepo userRepo;
     private PasswordEncoder passwordEncoder;
 
+    
+
     // Validate password on login
     public boolean validatePassword(String rawPassword, String storedHashedPassword) {
         return passwordEncoder.matches(rawPassword, storedHashedPassword);

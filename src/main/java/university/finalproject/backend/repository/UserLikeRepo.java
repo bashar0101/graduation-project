@@ -18,6 +18,8 @@ public interface UserLikeRepo extends CrudRepository<UserLike, Long> {
 
     void deleteByUserIdAndRecipId(Long userId, Long recipId);
 
+    List<UserLike> findByUser_Id(Long userId);
+
     @Query(value = "SELECT recipe_category, COUNT(*) AS count " +
             "FROM user_like " +
             "WHERE user_id = :userId " +

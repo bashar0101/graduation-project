@@ -2,6 +2,7 @@ package university.finalproject.backend.entites;
 
 import java.util.List;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -30,7 +31,9 @@ public class UserLike {
     private Long recipId;
     private String recipeName;
     private String recipeCategory;
-    // private List<String> ingredients;
+
+    @Column(length = 2048)
+    private String imageUrl;
 
     @ManyToOne
     @JoinColumn(name = "user_id")

@@ -71,12 +71,15 @@ public class UserLikeService {
         return userLikeRepo.findByUser(user);
     }
 
-
-     public List<String> getTop5RecipeCategories(Long userId) {
+    public List<String> getTop5RecipeCategories(Long userId) {
         List<Object[]> results = userLikeRepo.findTop5RecipeCategoriesByUserId(userId);
         return results.stream()
                 .map(result -> (String) result[0]) // extract recipeCategory
                 .collect(Collectors.toList());
+    }
+
+    public List<UserLike> findAllByUserId(Long userId) {
+        return userLikeRepo.findByUser_Id(userId);
     }
 
 }

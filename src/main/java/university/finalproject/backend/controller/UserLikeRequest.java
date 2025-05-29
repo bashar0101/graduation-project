@@ -21,4 +21,6 @@ public class UserLikeRequest {
     private String recipeName;
     private String recipeCategory;
     private List<String> ingredients;
+    private String imageUrl;
+
 }
