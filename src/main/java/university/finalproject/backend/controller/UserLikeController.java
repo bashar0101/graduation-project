@@ -66,7 +66,7 @@ public class UserLikeController {
         return ResponseEntity.ok("Recipe unliked");
     }
 
-    @GetMapping("/user/{userId}")
+    @GetMapping("/{userId}")
     public ResponseEntity<List<UserLike>> getUserLikes(@PathVariable Long userId) {
         Optional<AppUser> userOpt = userService.findById(userId);
         if (userOpt.isEmpty())
@@ -85,5 +85,12 @@ public class UserLikeController {
         List<UserIngredientCount> topIngredients = userIngredientCountRepo.findTop10ByUserIdOrderByCountDesc(userId);
         return ResponseEntity.ok(topIngredients);
     }
+
+    // this functin retrieves the top 5 recipe categories for a user
+    @GetMapping("/top-categories/{userId}")
+    public List<String> getTop5Categories(@PathVariable Long userId) {
+        return userLikeService.getTop5RecipeCategories(userId);
+    }
+    
 
 }

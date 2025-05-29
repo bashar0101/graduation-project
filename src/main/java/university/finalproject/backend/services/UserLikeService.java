@@ -2,6 +2,7 @@ package university.finalproject.backend.services;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -68,6 +69,14 @@ public class UserLikeService {
 
     public List<UserLike> findByUser(AppUser user) {
         return userLikeRepo.findByUser(user);
+    }
+
+
+     public List<String> getTop5RecipeCategories(Long userId) {
+        List<Object[]> results = userLikeRepo.findTop5RecipeCategoriesByUserId(userId);
+        return results.stream()
+                .map(result -> (String) result[0]) // extract recipeCategory
+                .collect(Collectors.toList());
     }
 
 }
