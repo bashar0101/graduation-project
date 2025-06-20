@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-// import { useLocation } from "react-router-dom";
 import NutrientChart from "./NutrientChart";
 import useMealRecommendations from "./useMealRecommendations";
+import UpdateUserInfoPopup from "../components/UpdateUserInfoPopup";
+import { useNavigate } from "react-router-dom";
 
 function Home() {
+  const navigate = useNavigate();
   const userId = localStorage.getItem("user-id");
   const [loading, setLoading] = useState(true);
   const [nutrition, setNutrition] = useState(null);
-  // const [recommendations, setRecommendations] = useState([]);
-  const [likedMeals, setLikedMeals] = useState({}); // new state
+  const [likedMeals, setLikedMeals] = useState({});
   const [usedCalories, setUsedCalories] = useState(0);
   const [usedFat, setUsedFat] = useState(0);
   const [usedCarbs, setUsedCarbs] = useState(0);
@@ -17,6 +18,9 @@ function Home() {
   const [topIngredients, setTopIngredients] = useState([]);
   const [topRecipeCategories, setTopRecipeCategories] = useState([]);
   const [doneMeals, setDoneMeals] = useState([]);
+  const [showPopup, setShowPopup] = useState(false);
+  const [showLikedRecipe, setShowLikedRecipe] = useState(false);
+  const [suggestions, setSuggestions] = useState([]);
 
   const {
     likedIngredients,
@@ -63,8 +67,29 @@ function Home() {
         );
 
         const userData = response.data;
-        // setUserInfo(userData);
 
+        const likes = await axios.get(
+          `http://localhost:8080/v1/backend/controller/likes/${userId}`
+        );
+        const likedRecipeIds = likes.data.map((recipe) => recipe.recipId);
+        // console.log("Liked Recipe IDs:", likedRecipeIds);
+
+        if (likedRecipeIds.length > 0) {
+          const suggestions = await axios.post(
+            "http://127.0.0.1:5000/recommendR",
+            { liked_recipes: likedRecipeIds },
+            { headers: { "Content-Type": "application/json" } }
+          );
+          setSuggestions(suggestions.data);
+        } else {
+          // مثلا: تفرغ الاقتراحات أو تعرض رسالة
+          setSuggestions([]);
+          console.log(
+            "No liked recipes found, skipping recommendations request."
+          );
+        }
+
+        // setUserInfo(userData);
         // console.log("User Data:", response.data);
         const payloadToPrediction = {
           age: userData.age,
@@ -91,28 +116,19 @@ function Home() {
       }
 
       // in this code we will get the recommendations based in the user liked ingredients
-      const fetchTopIngredients = async () => {
-        try {
-          const topIngredients = await getTopIngredints(userId);
-          const ingredientNames = topIngredients.map((item) => item.ingredient);
-          const likedString = ingredientNames.join(", ");
-          setLikedIngredients(likedString);
-          console.log("Liked Ingredients:", likedIngredients);
-        } catch (error) {
-          console.error("Error fetching top ingredients:", error);
-        }
-      };
+      // const fetchTopIngredients = async () => {
+      //   try {
+      //     const topIngredients = await getTopIngredints(userId);
+      //     const ingredientNames = topIngredients.map((item) => item.ingredient);
+      //     const likedString = ingredientNames.join(", ");
+      //     setLikedIngredients(likedString);
+      //     console.log("Liked Ingredients:", likedIngredients);
+      //   } catch (error) {
+      //     console.error("Error fetching top ingredients:", error);
+      //   }
+      // };
 
       getTopRecipeCategories(userId);
-      // if (userId) {
-      //   getTopRecipeCategories(userId);
-      //   fetchLikedRecipes();
-      //   fetchTopIngredients();
-      //   fetchRecommendations();
-      // }
-      // if (likedIngredients) {
-
-      // }
     };
 
     fetchData();
@@ -151,13 +167,10 @@ function Home() {
         `http://localhost:8080/v1/backend/controller/likes/${userId}`
       );
       const likedRecipes = res.data; // e.g., [1, 2, 3] or list of RecipeIds
-      const likedMap = {};
 
-      likedRecipes.forEach((id) => {
-        likedMap[id] = true;
-      });
-
-      setLikedMeals(likedMap);
+      // setLikedMeals(likedRecipes);
+      console.log(likedRecipes);
+      return likedRecipes;
     } catch (err) {
       console.error("Error fetching liked recipes:", err);
     }
@@ -172,6 +185,67 @@ function Home() {
   //   setLikedMeals((prev) => ({ ...prev, [id]: true }));
 
   // };
+
+  const toggleDone1 = (id) => {
+    if (doneMeals[id]) return;
+    const meal = suggestions.find((m) => String(m.RecipeId) === String(id));
+    setDoneMeals((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+    setUsedCalories((prev) => prev + meal.Calories); // add meal calories
+    setUsedFat((prev) => prev + meal.FatContent); // subtract meal calories
+    setUsedCarbs((prev) => prev + meal.CarbohydrateContent); // subtract meal calories
+    setUsedProtien((prev) => prev + meal.ProteinContent); // subtract meal calories
+  };
+
+  const toggleLike1 = async (id) => {
+    // const recipId = id;
+    const meal = suggestions.find((m) => String(m.RecipeId) === String(id));
+    // console.log(meal);
+    // const meal = recommendations.find((m) => m.id === id);
+    if (!meal) {
+      console.error(`No meal found with RecipeId: ${id}`);
+      return;
+    }
+
+    const likeRequest = {
+      userId,
+      recipeId: meal.RecipeId,
+      recipeName: meal.Name,
+      recipeCategory: meal.RecipeCategory,
+      ingredients: parseRStyleArray(meal.RecipeIngredientParts),
+      imageUrl: extractImageUrls(meal.Images)[0],
+    };
+    console.log(likeRequest);
+    try {
+      if (likedMeals[id]) {
+        // Already liked: UNLIKE
+        await axios.post(
+          "http://localhost:8080/v1/backend/controller/likes/unlike",
+          {
+            userId,
+            recipeId: id,
+          }
+        );
+        setLikedMeals((prev) => ({ ...prev, [id]: false }));
+      } else {
+        await axios.post(
+          "http://localhost:8080/v1/backend/controller/likes/like",
+          likeRequest
+        );
+        setLikedMeals((prev) => ({ ...prev, [id]: true }));
+      }
+    } catch (error) {
+      if (error.response) {
+        console.error("Backend error:", error.response.data);
+      } else {
+        console.error("Error toggling like:", error.message);
+      }
+    }
+  };
+
+  ////
 
   const toggleDone = (id) => {
     if (doneMeals[id]) return;
@@ -202,6 +276,7 @@ function Home() {
       recipeName: meal.Name,
       recipeCategory: meal.RecipeCategory,
       ingredients: parseRStyleArray(meal.RecipeIngredientParts),
+      imageUrl: extractImageUrls(meal.Images)[0],
     };
     console.log(likeRequest);
     try {
@@ -215,21 +290,12 @@ function Home() {
           }
         );
         setLikedMeals((prev) => ({ ...prev, [id]: false }));
-        // setUsedCalories((prev) => prev - meal.calories); // subtract meal calories
-        // setUsedFat((prev) => prev - meal.fat); // subtract meal calories
-        // setUsedCarbs((prev) => prev - meal.CarbohydrateContent); // subtract meal calories
-        // setUsedProtien((prev) => prev - meal.protein); // subtract meal calories
       } else {
-        // Not liked: LIKE
         await axios.post(
           "http://localhost:8080/v1/backend/controller/likes/like",
           likeRequest
         );
         setLikedMeals((prev) => ({ ...prev, [id]: true }));
-        setUsedCalories((prev) => prev + meal.Calories); // add meal calories
-        setUsedFat((prev) => prev + meal.FatContent); // subtract meal calories
-        setUsedCarbs((prev) => prev + meal.CarbohydrateContent); // subtract meal calories
-        setUsedProtien((prev) => prev + meal.ProteinContent); // subtract meal calories
       }
     } catch (error) {
       if (error.response) {
@@ -264,33 +330,149 @@ function Home() {
   if (loading) return <div>Loading...</div>;
   return (
     <div className="home-page">
+      <nav className="navbar">
+        <div className="nav-logo">MyApp</div>
+        <ul className="nav-links">
+          <li>
+            <button
+              className="nav-update-btn"
+              onClick={() => setShowPopup(true)}
+            >
+              Update My Info
+            </button>
+          </li>
+          <li>
+            {/* <button
+              className="nav-update-btn"
+              onClick={() => navigate("/liked-recipes")}
+            >
+              Liked Recipes
+            </button> */}
+            <button
+              className="nav-update-btn"
+              onClick={() => window.open("/liked-recipes", "_blank")}
+            >
+              Liked Recipes
+            </button>
+          </li>
+        </ul>
+      </nav>
       <div className="home-counters">
+        <div className="tooltip-container">
+          <span className="tooltip-icon">!</span>
+          <span className="tooltip-text">
+            These are the needs if you want to gain or lose half a kilo each
+            week.
+            <br />
+            Her hafta yarım kilo almak veya vermek istiyorsanız ihtiyaçlarınız
+            şunlardır.
+          </span>
+        </div>
+        {showPopup && (
+          <UpdateUserInfoPopup
+            setGoal={setGoal}
+            setNutrition={setNutrition}
+            onClose={() => setShowPopup(false)}
+          />
+        )}
         <NutrientChart
           label="Calories"
           goal={nutrition.calories}
           used={usedCalories}
-          color="#8884d8"
+          usedColor="#0088FE"
         />
         <NutrientChart
           label="Fat"
           goal={nutrition.fat}
           used={usedFat}
-          color="#82ca9d"
+          usedColor="#82ca9d"
         />
         <NutrientChart
           label="Carbs"
           goal={nutrition.carbs}
           used={usedCarbs}
-          color="#ffc658"
+          usedColor="#ffc658"
         />
         <NutrientChart
           label="Protein"
           goal={nutrition.protein}
           used={usedProtien}
-          color="#ff7f50"
+          usedColor="#ff7f50"
         />
       </div>
+      <h2 className="home-subtitle">Recommended Meals</h2>
+      <div className="home-recommendation-section">
+        <div className="home-results">
+          {suggestions.length === 0 ? (
+            <p className="home-no-recommend">No recommendations yet.</p>
+          ) : (
+            suggestions.map((meal, index) => (
+              <div className="home-recommend-card" key={index}>
+                <div className="home-card-content">
+                  <img
+                    className="home-card-image"
+                    src={
+                      extractImageUrls(meal.Images).length > 0
+                        ? extractImageUrls(meal.Images)[0]
+                        : placeholderImage
+                    }
+                    alt={meal.Name}
+                  />
+                  <div className="home-card-details">
+                    <h3>{meal.Name}</h3>
+                    <p>{meal.Description}</p>
+                    <p>
+                      <strong>Ingredient Parts:</strong>{" "}
+                      {meal.RecipeIngredientParts}
+                    </p>
+                    <p>
+                      <strong>Ingredient Quantities:</strong>{" "}
+                      {meal.RecipeIngredientQuantities}
+                    </p>
+                    <p>
+                      <strong>Calories:</strong> {Math.round(meal.Calories)}
+                    </p>
+                    <p>
+                      <strong>Fat:</strong> {meal.FatContent.toFixed(2)} g
+                    </p>
+                    <p>
+                      <strong>Carbs:</strong>{" "}
+                      {meal.CarbohydrateContent.toFixed(2)}
+                    </p>
+                    <p>
+                      <strong>Protein:</strong> {meal.ProteinContent.toFixed(2)}{" "}
+                      g
+                    </p>
+                    <p>
+                      <strong>Category:</strong> {meal.RecipeCategory}
+                    </p>
+                    <p>
+                      <strong>Id:</strong> {meal.RecipeId}
+                    </p>
 
+                    <button
+                      className={`like-button ${
+                        likedMeals[meal.Name] ? "liked" : ""
+                      }`}
+                      onClick={() => toggleLike1(meal.RecipeId)}
+                    >
+                      {likedMeals[meal.RecipeId] ? "❤️ Liked" : "🤍 Like"}
+                    </button>
+                    <button
+                      className={`like-button ${
+                        doneMeals[meal.RecipeId] ? "done" : ""
+                      }`}
+                      onClick={() => toggleDone1(meal.RecipeId)}
+                    >
+                      {doneMeals[meal.RecipeId] ? "✅ Done" : "☐ Mark as Done"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
       <div className="home-recommendation-section">
         <h1 className="home-title">Meal Recommendation System</h1>
 
@@ -390,9 +572,17 @@ function Home() {
 
           <button
             className="home-recommend-btn"
-            onClick={() => {
-              fetchRecommendations();
-              getTopIngredints(userId);
+            // onClick={() => {
+            //   const likedss = fetchLikedRecipes();
+            onClick={async () => {
+              const likedArray = await fetchLikedRecipes(); // 🔁 returns array
+              // Convert to object: { [recipId]: true }
+              const likedMap = {};
+              likedArray.forEach((meal) => {
+                likedMap[meal.recipId] = true;
+              });
+              fetchRecommendations(likedMap);
+              // getTopIngredints(userId);
             }}
           >
             Recommend

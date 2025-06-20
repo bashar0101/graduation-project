@@ -12,7 +12,7 @@ const useMealRecommendations = () => {
   const [goal, setGoal] = useState("gain muscle");
   const [recommendations, setRecommendations] = useState([]);
 
-  const fetchRecommendations = async () => {
+  const fetchRecommendations = async (likedMeals) => {
     const payload = {
       liked_ingredients: likedIngredients.split(",").map((item) => item.trim()),
       // liked_ingredients: likedIngredients.split(",").map((item) => item.trim()),
@@ -31,7 +31,10 @@ const useMealRecommendations = () => {
     try {
       // console.log(recipeCategory)
       const res = await axios.post("http://127.0.0.1:5000/recommend", payload);
-      setRecommendations(res.data);
+      const filteredData = res.data.filter(
+        (meal) => !likedMeals || !(meal.RecipeId in likedMeals)
+      );
+      setRecommendations(filteredData);
     } catch (err) {
       console.error("Error fetching recommendations:", err);
     }

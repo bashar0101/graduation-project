@@ -103,28 +103,7 @@ function UserInfoForm() {
                 <option value="very_active">Very Active</option>
               </select>
             </div>
-            {/* <div className="form-group">
-              <label style={{ fontWeight: "bold" }}>Goal:</label>
-              <input
-                type="text"
-                name="goal"
-                value={formData.goal}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label style={{ fontWeight: "bold" }}>Activity Level:</label>
-              <input
-                type="text"
-                name="activityLevel"
-                value={formData.activityLevel}
-                onChange={handleChange}
-                required
-              />
-            </div> */}
-
+           
             <div className="form-group">
               <label style={{ fontWeight: "bold" }}>Weight (kg):</label>
               <input
