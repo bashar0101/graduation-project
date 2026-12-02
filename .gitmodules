@@ -1,0 +1,12 @@
+[submodule "backend"]
+	path = backend
+	url = https://github.com/bashar0101/gr_project_backend.git
+	branch = refactor
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/bashar0101/gr_project_frontend.git
+	branch = refactor
+[submodule "mealRecommander"]
+	path = mealRecommander
+	url = https://github.com/bashar0101/gr_project_ML.git
+	branch = refactor

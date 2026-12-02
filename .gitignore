@@ -1,0 +1,10 @@
+# Secrets
+.env
+
+# Recipe data and the built index (large; see README "Get the recipe data")
+data/
+*.csv
+*.zip
+
+# Local tooling
+.claude/
