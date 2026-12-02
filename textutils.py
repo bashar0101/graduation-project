@@ -28,7 +28,10 @@ def is_junk(value) -> bool:
 
 
 def parse_r_vector(value) -> list:
-    """Parse an R-style vector string into a Python list. Missing items (NA) become None."""
+    """Parse an R-style vector string into a Python list. Missing items (NA) become None.
+    The Kaggle parquet file already stores real arrays; those are passed through."""
+    if not isinstance(value, str) and hasattr(value, "__iter__"):
+        return [None if v is None or (isinstance(v, float) and math.isnan(v)) else str(v) for v in value]
     if is_junk(value):
         return []
     s = value.strip()

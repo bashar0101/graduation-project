@@ -8,7 +8,7 @@ Food.com dataset (≈501,000 clean recipes). Only the Spring Boot backend calls 
 ```powershell
 cd mealRecommander
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python build_index.py      # once, ~3 minutes, reads the CSVs in the parent folder
 .venv\Scripts\python app.py              # http://127.0.0.1:5000
 .venv\Scripts\python -m pytest -q tests  # 9 tests

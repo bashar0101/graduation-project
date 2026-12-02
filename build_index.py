@@ -82,7 +82,32 @@ def unimpute(series: pd.Series, valid_mask: pd.Series) -> pd.Series:
     return s.where(valid_mask(s))
 
 
+RAW_COLUMNS = [
+    "RecipeId", "Name", "CookTime", "PrepTime", "TotalTime", "Description", "Images", "RecipeCategory",
+    "Keywords", "RecipeIngredientQuantities", "RecipeIngredientParts", "AggregatedRating", "ReviewCount",
+    "Calories", "FatContent", "SaturatedFatContent", "CholesterolContent", "SodiumContent",
+    "CarbohydrateContent", "FiberContent", "SugarContent", "ProteinContent", "RecipeServings",
+    "RecipeInstructions",
+]
+
+
 def load_sources(data_dir: Path) -> pd.DataFrame:
+    """Prefer the original Kaggle file; otherwise use the project's two cleaned CSVs."""
+    for name in ("recipes.parquet", "recipes.csv"):
+        path = data_dir / name
+        if path.exists():
+            log(f"reading original Kaggle file {name}")
+            df = pd.read_parquet(path) if name.endswith(".parquet") else pd.read_csv(path)
+            log(f"  {len(df):,} rows")
+            return df[[c for c in RAW_COLUMNS if c in df.columns]]
+
+    if not ((data_dir / "recipes_cleaned.csv").exists() and (data_dir / "useful_data.csv").exists()):
+        raise SystemExit(
+            f"No recipe data in {data_dir}.\n"
+            "Put ONE of these there:\n"
+            "  - recipes.csv or recipes.parquet from https://www.kaggle.com/datasets/irkaal/foodcom-recipes-and-reviews\n"
+            "  - recipes_cleaned.csv + useful_data.csv (the project's own copies)")
+
     log("reading recipes_cleaned.csv (nutrition, text, instructions)")
     base = pd.read_csv(data_dir / "recipes_cleaned.csv")
     log(f"  {len(base):,} rows")
@@ -114,7 +139,7 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     n0 = len(df)
     df["Name"] = df["Name"].map(clean_text)
     df["Description"] = df["Description"].map(clean_text)
-    df["RecipeCategory"] = df["RecipeCategory"].map(lambda v: "" if is_junk(v) else v.strip())
+    df["RecipeCategory"] = df["RecipeCategory"].map(lambda v: "" if is_junk(v) else v.strip()).astype(str)
 
     df["ingredients"] = df["RecipeIngredientParts"].map(
         lambda v: [clean_text(x) for x in parse_r_vector(v) if x])
@@ -124,13 +149,16 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     df["keywords"] = df["Keywords"].map(lambda v: [x for x in parse_r_vector(v) if x])
     df["instructions"] = df["RecipeInstructions"].map(lambda v: [clean_text(x) for x in parse_r_vector(v) if x])
     df["images"] = df["Images"].map(lambda v: [x for x in parse_r_vector(v) if x and x.startswith("http")])
+    # The raw text columns are parsed now; free them (they are most of the memory).
+    df.drop(columns=["RecipeIngredientParts", "RecipeIngredientQuantities", "Keywords", "RecipeInstructions",
+                     "Images"], inplace=True)
 
     for col in NUTRITION:
         df[col] = pd.to_numeric(df[col], errors="coerce")
     ok = df["Name"].ne("") & df["ingredients"].map(len).gt(0) & ~df["RecipeCategory"].isin(NON_FOOD)
     for col, (lo, hi) in LIMITS.items():
         ok &= df[col].between(lo, hi)
-    df = df[ok].copy()
+    df = df.loc[ok]
     log(f"  removed {n0 - len(df):,} rows (non-food, no ingredients, impossible nutrition)")
 
     df["sig"] = df["Name"].str.lower() + "|" + df["ingredients"].map(lambda l: ",".join(sorted(l)).lower())
@@ -211,14 +239,14 @@ def write_details(df: pd.DataFrame, path: Path) -> None:
     con.execute("CREATE TABLE recipe (id INTEGER PRIMARY KEY, data TEXT NOT NULL)")
     cols = ["RecipeId", "Name", "Description", "RecipeCategory", "keywords", "ingredients", "quantities",
             "instructions", "images", "RecipeServings", "total_minutes", "rating", "reviews", *NUTRITION]
-    rows = []
-    for rec in df[cols].to_dict(orient="records"):
-        rec = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in rec.items()}
-        rows.append((int(rec["RecipeId"]), json.dumps(rec, ensure_ascii=False)))
-        if len(rows) == 20000:
-            con.executemany("INSERT INTO recipe VALUES (?, ?)", rows)
-            rows.clear()
-    con.executemany("INSERT INTO recipe VALUES (?, ?)", rows)
+    # In chunks: converting all 500k recipes to dicts at once needed gigabytes of RAM.
+    table = df[cols]
+    for start in range(0, len(table), 20000):
+        rows = []
+        for rec in table.iloc[start:start + 20000].to_dict(orient="records"):
+            rec = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in rec.items()}
+            rows.append((int(rec["RecipeId"]), json.dumps(rec, ensure_ascii=False)))
+        con.executemany("INSERT INTO recipe VALUES (?, ?)", rows)
     con.commit()
     con.close()
 
@@ -226,10 +254,12 @@ def write_details(df: pd.DataFrame, path: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
+    ap.add_argument("--out", type=Path, default=ARTIFACTS, help="where to write the artifacts")
     ap.add_argument("--limit", type=int, default=0, help="only use the first N recipes (for quick tests)")
     args = ap.parse_args()
     t0 = time.time()
-    ARTIFACTS.mkdir(exist_ok=True)
+    out = args.out
+    out.mkdir(parents=True, exist_ok=True)
 
     df = load_sources(args.data_dir)
     if args.limit:
@@ -259,19 +289,19 @@ def main() -> None:
         "is_dessert": df["is_dessert"],
         "is_drink": df["is_drink"],
     })
-    cards.to_parquet(ARTIFACTS / "cards.parquet", index=False)
-    sp.save_npz(ARTIFACTS / "taste.npz", taste)
-    sp.save_npz(ARTIFACTS / "ingredient_words.npz", W)
+    cards.to_parquet(out / "cards.parquet", index=False)
+    sp.save_npz(out / "taste.npz", taste)
+    sp.save_npz(out / "ingredient_words.npz", W)
     joblib.dump({"ingredient_vectorizer": ing_vec, "word_vocabulary": word_vec.vocabulary_},
-                ARTIFACTS / "vectorizers.joblib")
+                out / "vectorizers.joblib")
     meta = {
         "recipes": int(len(cards)),
         "built_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "categories": cards["category"].value_counts().head(80).index.tolist(),
         "popular_ingredients": popular,
     }
-    (ARTIFACTS / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-    write_details(df, ARTIFACTS / "details.sqlite")
+    (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    write_details(df, out / "details.sqlite")
 
     log(f"done: {len(cards):,} recipes, taste matrix {taste.shape} in {time.time() - t0:.0f}s")
     log(f"  breakfast {int(cards.slot_breakfast.sum()):,} | main {int(cards.slot_main.sum()):,} | "
