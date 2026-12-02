@@ -1,0 +1,10 @@
+# Local development only. Docker Compose loads this file automatically with `docker compose up`,
+# but NOT in production (DEPLOY.md passes -f docker-compose.yml -f docker-compose.prod.yml).
+#
+# Opens the database to THIS computer only (127.0.0.1), on port 3307 so it does not clash with a
+# MySQL installed on Windows (3306). Connect with MySQL Workbench, DBeaver or the mysql client:
+#   host 127.0.0.1, port 3307, user nutriplan, password = DB_PASSWORD from .env, database nutriplan
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORT:-3307}:3306"

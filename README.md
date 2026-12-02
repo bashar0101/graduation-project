@@ -53,6 +53,26 @@ docker compose down -v                # stop AND delete the database
 docker compose up --build backend     # rebuild one service after code changes
 ```
 
+### Connect to the database
+
+With Docker running, MySQL is open to your own computer only:
+
+| Setting | Value |
+|---|---|
+| Host / port | `127.0.0.1` / `3307` |
+| User | `nutriplan` (or `root`) |
+| Password | `DB_PASSWORD` (or `DB_ROOT_PASSWORD`) from `.env` |
+| Database | `nutriplan` |
+
+Use MySQL Workbench / DBeaver with those settings, or the terminal (no client install needed):
+
+```powershell
+docker compose exec db mysql -u nutriplan -p nutriplan
+```
+
+Tables: `app_user`, `user_profile`, `user_like`, `meal_log`. Recipes are not in MySQL; they are
+in `mealRecommander/artifacts/` (see the recommender README).
+
 ## Develop without Docker
 
 Run the three parts separately (hot reload for the frontend):
