@@ -10,7 +10,8 @@ export const tokenStore = {
 
 /** All calls go to the Spring Boot backend; it talks to the recommendation service itself. */
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8080/api",
+  // Same origin: nginx (Docker/production) or the Vite dev proxy forwards /api to the backend.
+  baseURL: import.meta.env.VITE_API_URL || "/api",
   timeout: 30000,
 });
 
@@ -33,7 +34,7 @@ api.interceptors.response.use(
 
 /** Human-readable message from any API error. */
 export function errorMessage(error, fallback = "Something went wrong. Please try again.") {
-  if (!error?.response) return "Can't reach the server. Is the backend running on port 8080?";
+  if (!error?.response) return "Can't reach the server. Is the backend running?";
   return error.response.data?.message || fallback;
 }
 
