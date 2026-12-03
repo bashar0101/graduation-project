@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+/* Palette taken from the sign-in photo: leaf-green plate, oat crumble, cream. */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Roboto Condensed", "Inter", ui-sans-serif, sans-serif;
+
+  --color-leaf-50: #eef7f0;
+  --color-leaf-100: #d7eedd;
+  --color-leaf-200: #b1dcbd;
+  --color-leaf-300: #82c497;
+  --color-leaf-400: #52a86f;
+  --color-leaf-500: #368c55;
+  --color-leaf-600: #277143;
+  --color-leaf-700: #1f5f36;
+  --color-leaf-800: #1b4a2d;
+  --color-leaf-900: #153b24;
+
+  --color-paper: #f8f5ef;
+  --color-oat: #efe8db;
+  --color-crumb: #c9935a;
+  --color-ink: #1d2a22;
+  --color-muted: #66746b;
+
+  /* Macro colours, used everywhere the same way */
+  --color-kcal: #277143;
+  --color-protein: #d4643f;
+  --color-carbs: #d9a23b;
+  --color-fat: #5a7fc2;
+
+  --shadow-card: 0 1px 2px rgb(29 42 34 / 0.05), 0 8px 24px -12px rgb(29 42 34 / 0.18);
+  --radius-xl2: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-leaf-500;
+  }
+}
+
+@utility card {
+  @apply rounded-[var(--radius-xl2)] bg-white shadow-[var(--shadow-card)];
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
+    disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-leaf-700 text-white hover:bg-leaf-800 active:scale-[0.98];
+}
+@utility btn-soft {
+  @apply btn bg-leaf-50 text-leaf-800 hover:bg-leaf-100;
+}
+@utility btn-ghost {
+  @apply btn text-muted hover:bg-oat hover:text-ink;
+}
+@utility input {
+  @apply w-full rounded-xl border border-oat bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70
+    transition focus:border-leaf-400 focus:ring-4 focus:ring-leaf-100 focus:outline-none;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-ink;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
