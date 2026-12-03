@@ -48,7 +48,7 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 **3. Get the code** (on the server):
 
 ```bash
-git clone --recurse-submodules <this repository URL> /opt/nutriplan
+git clone <this repository URL> /opt/nutriplan
 cd /opt/nutriplan
 cp .env.example .env
 nano .env    # strong passwords, JWT_SECRET, and DOMAIN=your-domain or SERVER_IP.sslip.io
@@ -74,7 +74,7 @@ the server; `sslip.io` names do this by themselves).
 **6. Update later:**
 
 ```bash
-cd /opt/nutriplan && git pull --recurse-submodules
+cd /opt/nutriplan && git pull
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 

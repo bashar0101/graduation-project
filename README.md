@@ -18,7 +18,7 @@ You only need **Docker Desktop** (Windows/Mac) or Docker Engine (Linux), with **
 ### 1. Get the code
 
 ```powershell
-git clone --recurse-submodules <this repository URL> nutriplan
+git clone <this repository URL> nutriplan
 cd nutriplan
 ```
 
